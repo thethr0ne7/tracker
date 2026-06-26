@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Трекер переработки · КБР</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0a0a0a;
+    --tile: #141414;
+    --tile-hover: #1a1a1a;
+    --border: #262626;
+    --text: #fafafa;
+    --muted: #737373;
+    --accent: #10b981;
+    --accent-2: #3b82f6;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --purple: #a855f7;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html, body {
+    font-family: -apple-system, 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+  body { padding: calc(16px + var(--safe-top)) 16px calc(100px + var(--safe-bottom)); }
+
+  /* === HEADER === */
+  .header {
+    max-width: 1400px;
+    margin: 0 auto 16px;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .header .sub {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 2px;
+  }
+  .header .actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .btn {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--tile);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #000;
+    font-weight: 600;
+  }
+  .btn-primary:active { background: #059669; }
+
+  /* === BENTO GRID === */
+  .bento {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    grid-auto-rows: minmax(140px, auto);
+    gap: 10px;
+  }
+  .tile {
+    background: var(--tile);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .tile-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .tile-title .icon {
+    width: 24px; height: 24px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .span-2 { grid-column: span 2; }
+  .span-3 { grid-column: span 3; }
+  .span-4 { grid-column: span 4; }
+  .span-6 { grid-column: span 6; }
+  .row-2 { grid-row: span 2; }
+
+  /* === STAT === */
+  .stat-value {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -1.5px;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-delta { font-size: 11px; color: var(--muted); }
+  .stat-delta .up { color: var(--accent); }
+
+  .tile-gradient {
+    background: linear-gradient(135deg, #065f46 0%, #064e3b 100%);
+    border-color: #047857;
+  }
+
+  /* === PROGRESS === */
+  .progress-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 12px;
+    gap: 8px;
+  }
+  .progress-row:last-child { margin-bottom: 0; }
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s;
+  }
+
+  /* === STREAM LIST === */
+  .stream-list { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; }
+  .stream-item {
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .stream-item:active { border-color: var(--accent); background: #0f0f0f; }
+  .stream-item .top {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 4px; gap: 8px;
+  }
+  .stream-item .name { font-weight: 600; font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stream-item .waste { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stream-item .meta { display: flex; gap: 6px; margin-top: 6px; align-items: center; flex-wrap: wrap; }
+
+  /* === BADGES === */
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-new { background: #27272a; color: #a1a1aa; }
+  .badge-promising { background: #052e1f; color: #10b981; }
+  .badge-unavailable { background: #3b0a0a; color: #ef4444; }
+  .badge-dirty { background: #3b2a05; color: #f59e0b; }
+  .badge-taken { background: #2e1065; color: #a855f7; }
+  .badge-nobuyer { background: #083344; color: #06b6d4; }
+  .badge-candidate { background: #431407; color: #fb923c; }
+
+  .level-dots { display: inline-flex; gap: 2px; align-items: center; }
+  .level-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--border);
+  }
+  .level-dot.filled-green { background: var(--accent); }
+  .level-dot.filled-blue { background: var(--accent-2); }
+
+  /* === CHECKLIST === */
+  .checklist { display: flex; flex-direction: column; gap: 4px; }
+  .check-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+    min-height: 44px;
+  }
+  .check-item:active { background: var(--bg); }
+  .check-box {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .check-item.done .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-item.done .check-box::after {
+    content: "✓";
+    color: #000;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .check-item.done .check-label { color: var(--muted); text-decoration: line-through; }
+
+  /* === SCRIPT === */
+  .script-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 80px;
+    margin-bottom: 12px;
+  }
+  .script-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* === FAB (floating action button) === */
+  .fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(24px + var(--safe-bottom));
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-size: 28px;
+    font-weight: 300;
+    cursor: pointer;
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s;
+  }
+  .fab:active { transform: scale(0.92); }
+
+  /* === MODAL (fullscreen on mobile) === */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    display: none;
+    z-index: 100;
+    padding: 0;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--tile);
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    position: sticky;
+    top: 0;
+    background: var(--tile);
+    padding: 8px 0 12px;
+    z-index: 2;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal h2 { font-size: 18px; }
+  .modal-close {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-grid .full { grid-column: span 2; }
+  .field { margin-bottom: 12px; }
+  .field label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 16px; /* важно: iOS не зумит */
+    font-family: inherit;
+    min-height: 44px;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .field select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path fill='%23737373' d='M6 8L1 3h10z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .level-picker { display: flex; flex-direction: column; gap: 4px; }
+  .level-option {
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    border: 1px solid transparent;
+    background: var(--bg);
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+  }
+  .level-option:active { background: #1a1a1a; }
+  .level-option.active {
+    border-color: var(--accent);
+    background: rgba(16, 185, 129, 0.1);
+  }
+  .modal-actions {
+    display: flex; gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    position: sticky;
+    bottom: 0;
+    background: var(--tile);
+    padding-bottom: calc(16px + var(--safe-bottom));
+  }
+  .modal-actions .btn { flex: 1; min-height: 48px; font-size: 15px; }
+
+  /* === EMPTY === */
+  .empty {
+    text-align: center;
+    padding: 30px 16px;
+    color: var(--muted);
+  }
+  .empty .icon { font-size: 32px; margin-bottom: 8px; }
+  .empty .title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .empty .desc { font-size: 12px; }
+
+  /* === TABLET === */
+  @media (min-width: 768px) and (max-width: 1024px) {
+    .bento { grid-template-columns: repeat(4, 1fr); }
+    .span-6 { grid-column: span 4; }
+    .span-4 { grid-column: span 4; }
+    .span-3 { grid-column: span 2; }
+  }
+
+  /* === DESKTOP === */
+  @media (min-width: 1025px) {
+    body { padding: 24px; }
+    .header h1 { font-size: 24px; }
+    .stat-value { font-size: 42px; }
+    .modal {
+      max-width: 700px;
+      height: auto;
+      max-height: 90vh;
+      margin: auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      padding: 24px;
+    }
+    .modal-overlay { align-items: center; justify-content: center; padding: 20px; }
+    .modal-header { position: static; border-bottom: none; padding: 0 0 12px; }
+    .modal-actions { position: static; padding-bottom: 0; }
+    .fab { display: none; } /* на десктопе кнопка в хедере */
+  }
+
+  /* === MOBILE === */
+  @media (max-width: 767px) {
+    .bento {
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .span-2, .span-3, .span-4, .span-6 { grid-column: span 2; }
+    .row-2 { grid-row: span 1; }
+    .tile { padding: 14px; }
+    .stat-value { font-size: 28px; }
+    .header .actions .btn-text { display: none; }
+    .header .actions .btn { padding: 10px; min-width: 40px; }
+    .header h1 { font-size: 18px; }
+    .stream-list { max-height: none; }
+  }
+
+  /* очень узкие экраны */
+  @media (max-width: 380px) {
+    .bento { grid-template-columns: 1fr; }
+    .span-2 { grid-column: span 1; }
+    .form-grid { grid-template-columns: 1fr; }
+    .form-grid .full { grid-column: span 1; }
+  }
+
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>🌿 Трекер · КБР</h1>
+      <div class="sub">Полевое исследование потоков</div>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="exportData()" title="Экспорт">⬇<span class="btn-text"> Экспорт</span></button>
+      <label class="btn" style="cursor:pointer" title="Импорт">
+        ⬆<span class="btn-text"> Импорт</span>
+        <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+      </label>
+    </div>
+  </div>
+</div>
+
+<div class="bento" id="bento"></div>
+
+<!-- FAB для мобильных -->
+<button class="fab" onclick="openModal()" aria-label="Добавить поток">+</button>
+
+<!-- Модальное окно -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Добавить поток</h2>
+      <button class="modal-close" onclick="closeModal()" aria-label="Закрыть">✕</button>
+    </div>
+    <form id="streamForm" onsubmit="saveStream(event)">
+      <input type="hidden" id="f_id">
+      <div class="form-grid">
+        <div class="field full">
+          <label>Предприятие *</label>
+          <input type="text" id="f_org" required autocomplete="organization">
+        </div>
+        <div class="field">
+          <label>Тип места</label>
+          <select id="f_orgType">
+            <option value="">—</option>
+            <option>Склад / оптовая база</option>
+            <option>Торговое предприятие / магазин</option>
+            <option>Производство</option>
+            <option>Рынок / общепит</option>
+            <option>Автосервис / автопарк</option>
+            <option>Ферма / сельхозпредприятие</option>
+            <option>Стройплощадка / ремонт</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Телефон</label>
+          <input type="tel" id="f_phone" autocomplete="tel">
+        </div>
+        <div class="field full">
+          <label>Контактное лицо</label>
+          <input type="text" id="f_contact" autocomplete="name">
+        </div>
+      </div>
+
+      <div style="margin: 16px 0 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Поток отхода</div>
+
+      <div class="form-grid">
+        <div class="field full">
+          <label>Вид отхода *</label>
+          <input type="text" id="f_waste" required>
+        </div>
+        <div class="field">
+          <label>Объём</label>
+          <input type="text" id="f_volume" inputmode="decimal" placeholder="15">
+        </div>
+        <div class="field">
+          <label>Единица</label>
+          <input type="text" id="f_unit" placeholder="мешков/тонн/м³">
+        </div>
+        <div class="field">
+          <label>Частота</label>
+          <input type="text" id="f_frequency" placeholder="в неделю">
+        </div>
+        <div class="field">
+          <label>Отделяется?</label>
+          <select id="f_separated">
+            <option value="">—</option>
+            <option>Да, отдельно</option>
+            <option>Частично</option>
+            <option>Нет, всё вместе</option>
+            <option>Неизвестно</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Текущий маршрут</label>
+          <input type="text" id="f_currentRoute">
+        </div>
+        <div class="field full">
+          <label>Реальная проблема</label>
+          <textarea id="f_problem"></textarea>
+        </div>
+      </div>
+
+      <div style="margin: 16px 0 8px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Уровни подтверждения</div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Источник (0-5)</label>
+          <div class="level-picker" id="f_sourceLvl"></div>
+        </div>
+        <div class="field">
+          <label>Покупатель (0-5)</label>
+          <div class="level-picker" id="f_buyerLvl"></div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Статус</label>
+          <select id="f_status">
+            <option value="new">Новый</option>
+            <option value="promising">Перспективный</option>
+            <option value="candidate">Кандидат</option>
+            <option value="dirty">Загрязнён</option>
+            <option value="taken">Занят конкурентами</option>
+            <option value="no_buyer">Нет покупателя</option>
+            <option value="unavailable">Недоступен</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Следующий шаг</label>
+          <input type="text" id="f_nextStep">
+        </div>
+        <div class="field full">
+          <label>Заметки</label>
+          <textarea id="f_notes"></textarea>
+        </div>
+        <div class="field full">
+          <label style="display:flex; align-items:center; gap:10px; cursor:pointer; min-height:44px;">
+            <input type="checkbox" id="f_candidate" style="width:20px; height:20px;">
+            ⭐ Отметить как кандидата
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn" onclick="closeModal()">Отмена</button>
+        <button type="submit" class="btn btn-primary">Сохранить</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const SOURCE_LEVELS = [
+  "0 — Контакт найден",
+  "1 — Объём назван по телефону",
+  "2 — Сырьё осмотрено",
+  "3 — Условия подтверждены",
+  "4 — Письменное согласие",
+  "5 — Пробный вывоз"
+];
+const BUYER_LEVELS = [
+  "0 — Найден в интернете",
+  "1 — Подтвердил работу",
+  "2 — Требования и цена",
+  "3 — Оценит образец",
+  "4 — Подтверждение партии",
+  "5 — Партия оплачена"
+];
+const STATUS_LABELS = {
+  new: "Новый", promising: "Перспективный", candidate: "Кандидат",
+  dirty: "Загрязнён", taken: "Занят", no_buyer: "Нет покупателя", unavailable: "Недоступен"
+};
+const CALL_SCRIPT = [
+  "Здравствуйте! Я занимаюсь исследованием отходов предприятий в КБР. Могу я поговорить с тем, кто отвечает за вывоз мусора?",
+  "Какие отходы у вас образуются регулярно? Что-то выделяется отдельно от общего мусора?",
+  "Примерно какой объём — мешки, тонны, кубометры — и как часто?",
+  "Что вы сейчас делаете с этим: вывозите сами, платите подрядчику, отдаёте кому-то?",
+  "Есть ли с этим проблема — переполненность, затраты, нет куда деть?",
+  "Можно ли приехать посмотреть? Когда удобно?"
+];
+const CHECKLIST_PILOT = [
+  "Подтверждение от источника",
+  "Подтверждение от покупателя",
+  "Сбор / получение сырья",
+  "Подготовка или переработка",
+  "Контроль качества",
+  "Формирование партии",
+  "Доставка",
+  "Приёмка покупателем",
+  "Оплата получена",
+  "Анализ экономики"
+];
+
+let streams = JSON.parse(localStorage.getItem('kbr_streams') || '[]');
+let checklist = JSON.parse(localStorage.getItem('kbr_checklist') || '{}');
+let scriptStep = 0;
+
+function save() {
+  localStorage.setItem('kbr_streams', JSON.stringify(streams));
+  localStorage.setItem('kbr_checklist', JSON.stringify(checklist));
+}
+
+function render() {
+  const total = streams.length;
+  const candidates = streams.filter(s => s.candidate).length;
+  const inspections = streams.filter(s => (s.sourceLvl||0) >= 2).length;
+  const src3plus = streams.filter(s => (s.sourceLvl||0) >= 3).length;
+
+  const statusCounts = {};
+  streams.forEach(s => { statusCounts[s.status] = (statusCounts[s.status] || 0) + 1; });
+
+  const phases = [
+    { label: "Фаза 1 · Скрининг", value: total, target: 25, color: "var(--accent)" },
+    { label: "Фаза 2 · Покупатели", value: candidates, target: 5, color: "#fb923c" },
+    { label: "Фаза 3 · Проверка", value: src3plus, target: 5, color: "var(--purple)" },
+    { label: "Фаза 4 · Пилот", value: Object.values(checklist).filter(Boolean).length, target: 10, color: "var(--warn)" }
+  ];
+
+  const bento = document.getElementById('bento');
+  bento.innerHTML = `
+    <div class="tile tile-gradient">
+      <div class="tile-title">Всего потоков <span class="icon" style="background:rgba(255,255,255,0.15)">📦</span></div>
+      <div class="stat-value">${total}</div>
+      <div class="stat-delta">из <span class="up">25</span> целевых</div>
+    </div>
+    <div class="tile">
+      <div class="tile-title">Кандидаты <span class="icon" style="background:rgba(251,146,60,0.15); color:#fb923c">⭐</span></div>
+      <div class="stat-value" style="color:#fb923c">${candidates}</div>
+      <div class="stat-delta">из <span class="up">5</span></div>
+    </div>
+    <div class="tile">
+      <div class="tile-title">Осмотры <span class="icon" style="background:rgba(16,185,129,0.15); color:var(--accent)">👁</span></div>
+      <div class="stat-value" style="color:var(--accent)">${inspections}</div>
+      <div class="stat-delta">согласовано</div>
+    </div>
+    <div class="tile">
+      <div class="tile-title">Источники 3+ <span class="icon" style="background:rgba(59,130,246,0.15); color:var(--accent-2)">📈</span></div>
+      <div class="stat-value" style="color:var(--accent-2)">${src3plus}</div>
+      <div class="stat-delta">подтверждено</div>
+    </div>
+
+    <div class="tile span-2">
+      <div class="tile-title">Прогресс по фазам</div>
+      ${phases.map(p => {
+        const pct = Math.min(100, Math.round((p.value / p.target) * 100));
+        return `
+          <div style="margin-bottom:12px">
+            <div class="progress-row">
+              <span>${p.label}</span>
+              <span style="color:var(--muted); font-size:11px">${p.value}/${p.target}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width:${pct}%; background:${p.color}"></div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+
+    <div class="tile span-2 row-2">
+      <div class="tile-title">
+        Потоки
+        <span style="font-size:10px; color:var(--muted); text-transform:none; letter-spacing:0">${total}</span>
+      </div>
+      ${streams.length === 0 ? `
+        <div class="empty">
+          <div class="icon">📋</div>
+          <div class="title">Потоки не добавлены</div>
+          <div class="desc">Нажмите + чтобы начать</div>
+        </div>
+      ` : `
+        <div class="stream-list">
+          ${streams.slice().reverse().slice(0, 15).map(s => `
+            <div class="stream-item" onclick="editStream(${s.id})">
+              <div class="top">
+                <span class="name">${s.candidate ? '⭐ ' : ''}${escapeHtml(s.org)}</span>
+                <span class="badge badge-${s.status}">${STATUS_LABELS[s.status] || 'Новый'}</span>
+              </div>
+              <div class="waste">${escapeHtml(s.waste)}${s.volume ? ` · ${s.volume} ${s.unit||''}` : ''}</div>
+              <div class="meta">
+                <span class="level-dots" title="Источник">${renderDots(s.sourceLvl || 0, 'green')}</span>
+                <span class="level-dots" title="Покупатель">${renderDots(s.buyerLvl || 0, 'blue')}</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `}
+    </div>
+
+    <div class="tile span-2">
+      <div class="tile-title">Статусы</div>
+      <div style="display:flex; flex-direction:column; gap:4px">
+        ${Object.keys(STATUS_LABELS).map(k => {
+          const count = statusCounts[k] || 0;
+          if (count === 0 && streams.length > 0) return '';
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border)">
+              <span class="badge badge-${k}">${STATUS_LABELS[k]}</span>
+              <span style="font-weight:600; font-size:14px">${count}</span>
+            </div>
+          `;
+        }).join('')}
+        ${streams.length === 0 ? '<div style="color:var(--muted); font-size:12px; text-align:center; padding:20px 0">Нет данных</div>' : ''}
+      </div>
+    </div>
+
+    <div class="tile span-2">
+      <div class="tile-title">
+        Чеклист пилота
+        <span style="font-size:10px; color:var(--muted); text-transform:none">${Object.values(checklist).filter(Boolean).length}/${CHECKLIST_PILOT.length}</span>
+      </div>
+      <div class="checklist">
+        ${CHECKLIST_PILOT.map((item, i) => `
+          <div class="check-item ${checklist[i] ? 'done' : ''}" onclick="toggleCheck(${i})">
+            <div class="check-box"></div>
+            <span class="check-label">${item}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="tile span-2">
+      <div class="tile-title">
+        Скрипт звонка
+        <span style="font-size:10px; color:var(--muted); text-transform:none">${scriptStep+1}/${CALL_SCRIPT.length}</span>
+      </div>
+      <div class="script-box">${CALL_SCRIPT[scriptStep]}</div>
+      <div class="script-controls">
+        <button class="btn" onclick="changeScript(-1)" ${scriptStep===0?'disabled style="opacity:0.4"':''}>← Назад</button>
+        <button class="btn" onclick="changeScript(1)" ${scriptStep===CALL_SCRIPT.length-1?'disabled style="opacity:0.4"':''}>Далее →</button>
+        <button class="btn" onclick="scriptStep=0; render()">↺</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderDots(value, color) {
+  let html = '';
+  for (let i = 0; i <= 5; i++) {
+    html += `<span class="level-dot ${i <= value ? 'filled-'+color : ''}"></span>`;
+  }
+  html += `<span style="font-size:10px; color:var(--muted); margin-left:3px">${value}</span>`;
+  return html;
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function toggleCheck(i) {
+  checklist[i] = !checklist[i];
+  save();
+  render();
+}
+
+function changeScript(delta) {
+  scriptStep = Math.max(0, Math.min(CALL_SCRIPT.length - 1, scriptStep + delta));
+  render();
+}
+
+// Свайп для скрипта на мобильных
+let touchStartX = 0;
+document.addEventListener('touchstart', e => {
+  if (e.target.closest('.script-box')) touchStartX = e.touches[0].clientX;
+});
+document.addEventListener('touchend', e => {
+  if (!e.target.closest('.script-box')) return;
+  const diff = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(diff) > 50) {
+    changeScript(diff < 0 ? 1 : -1);
+  }
+});
+
+function openModal(stream = null) {
+  document.getElementById('modal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('modalTitle').textContent = stream ? 'Редактировать' : 'Добавить поток';
+  document.getElementById('f_id').value = stream ? stream.id : '';
+  ['org','orgType','contact','phone','waste','volume','unit','frequency','separated','currentRoute','problem','status','nextStep','notes'].forEach(k => {
+    const el = document.getElementById('f_' + k);
+    if (el) el.value = stream?.[k] || '';
+  });
+  document.getElementById('f_candidate').checked = stream?.candidate || false;
+  renderLevelPicker('f_sourceLvl', SOURCE_LEVELS, stream?.sourceLvl || 0, 'sourceLvl');
+  renderLevelPicker('f_buyerLvl', BUYER_LEVELS, stream?.buyerLvl || 0, 'buyerLvl');
+}
+
+function renderLevelPicker(containerId, levels, current, fieldName) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = levels.map((label, i) => `
+    <div class="level-option ${current === i ? 'active' : ''}" onclick="selectLevel('${fieldName}', ${i})">
+      ${label}
+    </div>
+  `).join('');
+  container.dataset.value = current;
+}
+
+function selectLevel(fieldName, value) {
+  const container = document.getElementById(fieldName === 'sourceLvl' ? 'f_sourceLvl' : 'f_buyerLvl');
+  const levels = fieldName === 'sourceLvl' ? SOURCE_LEVELS : BUYER_LEVELS;
+  renderLevelPicker(container.id, levels, value, fieldName);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+function saveStream(e) {
+  e.preventDefault();
+  const id = document.getElementById('f_id').value || Date.now();
+  const stream = {
+    id: Number(id),
+    org: document.getElementById('f_org').value,
+    orgType: document.getElementById('f_orgType').value,
+    contact: document.getElementById('f_contact').value,
+    phone: document.getElementById('f_phone').value,
+    waste: document.getElementById('f_waste').value,
+    volume: document.getElementById('f_volume').value,
+    unit: document.getElementById('f_unit').value,
+    frequency: document.getElementById('f_frequency').value,
+    separated: document.getElementById('f_separated').value,
+    currentRoute: document.getElementById('f_currentRoute').value,
+    problem: document.getElementById('f_problem').value,
+    status: document.getElementById('f_status').value,
+    nextStep: document.getElementById('f_nextStep').value,
+    notes: document.getElementById('f_notes').value,
+    candidate: document.getElementById('f_candidate').checked,
+    sourceLvl: Number(document.getElementById('f_sourceLvl').dataset.value || 0),
+    buyerLvl: Number(document.getElementById('f_buyerLvl').dataset.value || 0),
+  };
+  const idx = streams.findIndex(s => s.id === stream.id);
+  if (idx >= 0) streams[idx] = stream;
+  else streams.push(stream);
+  save();
+  closeModal();
+  render();
+}
+
+function editStream(id) {
+  const s = streams.find(x => x.id === id);
+  if (s) openModal(s);
+}
+
+function exportData() {
+  const data = JSON.stringify({ streams, checklist }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kbr-tracker-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.streams && confirm(`Заменить данные (${data.streams.length} записей)?`)) {
+        streams = data.streams;
+        checklist = data.checklist || {};
+        save();
+        render();
+      }
+    } catch (err) {
+      alert('Ошибка чтения файла');
+    }
+  };
+  reader.readAsText(file);
+}
+
+render();
+</script>
+</body>
+</html>
